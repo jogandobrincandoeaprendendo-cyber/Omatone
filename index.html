@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Otamatone Fofo 🎵</title>
+
+<style>
+body{
+  background:#0f0f1a;
+  color:white;
+  font-family:Arial;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+}
+
+h2{margin-top:10px}
+
+.otamatone{margin-top:20px}
+
+.head{
+  width:180px;
+  height:180px;
+  border-radius:50%;
+  background:#ffb6c1;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+}
+
+.eyes{font-size:28px}
+
+.mouth{
+  width:60px;
+  height:10px;
+  background:#111;
+  border-radius:0 0 40px 40px;
+  margin-top:10px;
+  transition:0.1s;
+}
+.mouth.open{height:40px}
+
+.stick{
+  width:40px;
+  height:280px;
+  background:#ddd;
+  border-radius:20px;
+  margin:auto;
+  cursor:pointer;
+}
+
+.controls{
+  margin-top:20px;
+  text-align:center;
+}
+
+select,input,button{
+  padding:6px;
+  margin:4px;
+}
+</style>
+</head>
+
+<body>
+
+<h2>🎵 Otamatone Fofo</h2>
+<p>Aperte a cabeça e deslize</p>
+
+<div class="otamatone">
+  <div class="head" id="head">
+    <div class="eyes" id="eyes">•ᴗ•</div>
+    <div class="mouth" id="mouth"></div>
+  </div>
+  <div class="stick" id="stick"></div>
+</div>
+
+<div class="controls">
+🎤 Voz:
+<select id="voice">
+  <option value="classic">Clássica</option>
+  <option value="cute">Fofa</option>
+  <option value="deep">Grosso</option>
+  <option value="vocal">AAA / BRAH</option>
+</select>
+
+🎨 Cor:
+<select id="color">
+  <option value="#ffb6c1">Rosa</option>
+  <option value="#aeefff">Azul</option>
+  <option value="#c1ffb6">Verde</option>
+  <option value="#d0b6b2">Marrom</option>
+  <option value="#ae709b">Roxo</option>
+  <option value="#fdf9be">Amarelo</option>
+  <option value="#7b3630">Vermelho</option>
+
+  
+  
+</select>
+
+😺 Rosto:
+<select id="face">
+  <option value="• •">Fofo</option>
+  <option value="◕ ◕">Feliz</option>
+  <option value="ಠ ಠ">Arteiro</option>
+  <option value="W W">Relaxado</option>
+  <option value="U U">Calmo</option>
+  <option value="- -">Dorminhoco</option>
+  <option value="^ ^">Amigo</option>
+  <option value="O O">Pensativo</option>
+  <option value="I I">Noob</option>
+  <option value="/ /">Zoio</option>
+  <option value="_ _">Triste</option>
+
+</select>
+
+<br>
+<button onclick="startRecording()">⏺️ Gravar</button>
+<button onclick="stopRecording()">⏹️ Parar</button>
+<a id="download" style="display:none">⬇️ Baixar</a>
+</div>
+
+<script>
+let audioCtx, osc, osc2, gain, filter;
+let mediaRecorder, chunks=[];
+let playing=false;
+
+const mouth=document.getElementById("mouth");
+const head=document.getElementById("head");
+const eyes=document.getElementById("eyes");
+const stick=document.getElementById("stick");
+const voice=document.getElementById("voice");
+
+function initAudio(){
+  if(!audioCtx){
+    audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  }
+}
+
+document.getElementById("color").onchange=e=>{
+  head.style.background=e.target.value;
+};
+document.getElementById("face").onchange=e=>{
+  eyes.innerText=e.target.value;
+};
+
+head.onmousedown=()=>{
+  initAudio();
+
+  osc=audioCtx.createOscillator();
+  osc2=audioCtx.createOscillator();
+  gain=audioCtx.createGain();
+  filter=audioCtx.createBiquadFilter();
+
+  osc.connect(filter);
+  osc2.connect(filter);
+  filter.connect(gain);
+  gain.connect(audioCtx.destination);
+
+  setupVoice();
+
+  gain.gain.value=0.6;
+
+  osc.start();
+  osc2.start();
+  playing=true;
+  mouth.classList.add("open");
+};
+
+window.onmouseup=()=>{
+  if(playing){
+    osc.stop();
+    osc2.stop();
+    playing=false;
+    mouth.classList.remove("open");
+  }
+};
+
+function setupVoice(){
+  if(voice.value==="classic"){
+    osc.type="sine";
+    osc2.type="sine";
+    filter.frequency.value=1200;
+    filter.Q.value=1;
+  }
+
+  if(voice.value==="cute"){
+    osc.type="triangle";
+    osc2.type="sine";
+    filter.frequency.value=1600;
+    filter.Q.value=8;
+  }
+
+  if(voice.value==="deep"){
+    osc.type="triangle";
+    osc2.type="triangle";
+    filter.frequency.value=500;
+    filter.Q.value=10;
+  }
+
+  if(voice.value==="vocal"){
+    osc.type="triangle";
+    osc2.type="sine";
+    filter.frequency.value=900; // boca AAA
+    filter.Q.value=18;
+  }
+
+  osc2.detune.value=3;
+}
+
+stick.onmousemove=e=>{
+  if(!playing) return;
+  const r=stick.getBoundingClientRect();
+  const y=e.clientY-r.top;
+  const freq=900-(y/r.height)*700;
+  osc.frequency.value=freq;
+  osc2.frequency.value=freq;
+};
+
+function startRecording(){
+  initAudio();
+  chunks=[];
+  const dest=audioCtx.createMediaStreamDestination();
+  gain.connect(dest);
+
+  mediaRecorder=new MediaRecorder(dest.stream);
+  mediaRecorder.start();
+  mediaRecorder.ondataavailable=e=>chunks.push(e.data);
+}
+
+function stopRecording(){
+  mediaRecorder.stop();
+  mediaRecorder.onstop=()=>{
+    const blob=new Blob(chunks,{type:"audio/wav"});
+    const url=URL.createObjectURL(blob);
+    const a=document.getElementById("download");
+    a.href=url;
+    a.download="otamatone.wav";
+    a.style.display="inline";
+  }
+}
+</script>
+
+</body>
+</html>
